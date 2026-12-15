@@ -312,7 +312,7 @@ new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(stage);
 // entrance: camera sweeps in
 let started = false;
 renderer.setAnimationLoop(() => {
-  if (!visible || stage.offsetParent === null) return;
+  if (!visible || !stage.getClientRects().length) return;
   if (!started) {
     started = true;
     if (reduce) camera.position.copy(HOME.pos);
