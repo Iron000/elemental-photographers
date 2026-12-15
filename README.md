@@ -11,10 +11,8 @@
   - โปรเจกต์ Supabase: elemental-photographers (ref `aykyqjimcdjanvtlanxr`, ภูมิภาค Singapore)
   - `migrations/` สคีมาทั้งหมด (ในไฟล์ใส่ `YOUR_PIN` แทน PIN จริง)
   - `functions/import-drive/` ฟังก์ชันดึงรูปจากลิงก์ Google Drive สาธารณะเข้าที่เก็บรูป
-  - `pending_replace_photos.sql` ยังไม่ได้รัน: ลบรูปชุดเดิม 70 รูป แล้วใส่ชุดใหม่ 130 รูป (เดี่ยว/หมู่)
 - `tools/import_folders.sh` สคริปต์เรียกฟังก์ชันดึงรูปทีละหลายโฟลเดอร์
 
 ## งานที่ค้าง
-1. รัน `supabase/pending_replace_photos.sql` ใน SQL Editor ของ Supabase
 2. (เสร็จแล้ว) ขึ้นเว็บด้วย GitHub Pages
 3. โซน 1 SIAM, 10 IGNITION, 13 AURA ยังไม่มีรูป; ฉากดอกไม้คริสตัลใส และฉากลูกบอลไฟชมพู ยังไม่รู้ว่าโซนไหน
