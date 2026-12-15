@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ระบบช่างภาพ The Elemental 2027</title>
+<meta name="description" content="ระบบช่างภาพสำหรับงานเทศกาลไฟ: แอดมินจัดตารางว่าใครเข้างานวันไหน ช่างภาพดูปฏิทิน มีปฏิทินแตะดูรายชื่อ และแผนที่ 19 โซนแบบเอียงสามมิติ แตะโซนเพื่อดูรูปตัวอย่างลูกค้า โทนน้ำเงินกลางคืนกับเหลืองนวล คล้ายตารางกะงานและฟอร์มส่งงาน">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#070b2a;--bg2:#0e1648;--card:rgba(20,28,82,.72);--ink:#f5f1dc;--mute:#aeb3d9;--line:rgba(160,190,255,.22);--gold:#ffe98a;--gold2:#f7c948;--navy:#0f1640;--sky:#8fdcf2;--pink:#ff9ad5;--red:#ff8a80;--ok:#7be0ac}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.6 Sarabun,"Noto Sans Thai",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background:radial-gradient(1px 1px at 12% 18%,#fff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 78% 9%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 55% 32%,#cfe 50%,transparent 51%),radial-gradient(1.5px 1.5px at 90% 44%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 30% 60%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 68% 75%,#dff 50%,transparent 51%),radial-gradient(1.5px 1.5px at 8% 88%,#fff 50%,transparent 51%),
+radial-gradient(60% 40% at 85% 0%,rgba(120,90,255,.35),transparent 70%),radial-gradient(50% 35% at 0% 30%,rgba(60,160,255,.22),transparent 70%),radial-gradient(70% 40% at 50% 100%,rgba(255,120,200,.14),transparent 70%),linear-gradient(180deg,#0a0f38,#070b2a 60%,#0b0a30);background-attachment:fixed}
+h1,h2,h3,button,.tab{font-family:Prompt,Sarabun,sans-serif}
+a{color:var(--sky)}
+header{position:relative;text-align:center;padding:34px 16px 0;overflow:hidden}
+.eyebrow{font-family:Prompt,sans-serif;font-weight:600;color:var(--gold);letter-spacing:.06em;font-size:14px;margin:0}
+h1{margin:4px 0 2px;font:900 clamp(40px,10vw,78px)/1 "Cinzel Decorative",serif;background:linear-gradient(90deg,#7fd6ff,#b9a4ff 30%,#ffd36b 60%,#ff8a5c 85%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(140,180,255,.45))}
+.year{font:700 clamp(22px,4vw,30px)/1 "Cinzel Decorative",serif;color:var(--gold);margin:0 0 12px;text-shadow:0 0 14px rgba(255,220,120,.6)}
+.info{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:0 0 22px}
+.info span{border:1px solid rgba(255,233,138,.55);border-radius:999px;padding:5px 14px;font-size:14px;color:#f5ecc4;background:rgba(255,233,138,.06)}
+.bf{position:absolute;width:64px;opacity:.85;filter:drop-shadow(0 0 10px #9fdcff) drop-shadow(0 0 22px #6fb8ff);animation:flt 6s ease-in-out infinite}
+.bf.l{left:4%;top:38%;transform:rotate(-18deg)}.bf.r{right:5%;top:16%;width:80px;animation-delay:-3s}
+@keyframes flt{50%{translate:0 -10px}}
+.wrap{max-width:1000px;margin:0 auto}
+nav{display:flex;gap:6px;max-width:560px;margin:0 auto;padding:6px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid var(--line);backdrop-filter:blur(8px)}
+.tab{flex:1;padding:10px 8px;border-radius:999px;color:#dfe1f5;font-size:16px;font-weight:600;text-decoration:none;text-align:center;min-height:44px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.tab[aria-current=page]{background:linear-gradient(180deg,#fff2a8,var(--gold2));color:var(--navy);box-shadow:0 0 20px rgba(255,220,110,.45)}
+main{padding:22px 16px 70px}
+[hidden]{display:none!important}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;margin-bottom:18px;backdrop-filter:blur(10px);box-shadow:0 10px 40px rgba(0,0,10,.35)}
+.card h2{color:var(--gold)}
+label{display:block;font-weight:600;margin:14px 0 6px;font-size:15px;color:#e9e4c8}
+input,select,textarea{width:100%;font:inherit;font-size:16px;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:rgba(5,9,40,.6);color:var(--ink);min-height:46px}
+input::placeholder,textarea::placeholder{color:#7d84b5}
+select option{background:#0e1648}
+input[type=date]{color-scheme:dark}
+textarea{min-height:70px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);border-radius:999px;padding:9px 18px;min-height:44px;font-size:15px;cursor:pointer;transition:all .15s}
+.chip:hover{border-color:var(--gold)}
+.chip[aria-pressed=true]{background:linear-gradient(180deg,#fff2a8,var(--gold2));color:var(--navy);border-color:transparent;box-shadow:0 0 14px rgba(255,220,110,.45);font-weight:600}
+.btn{border:0;border-radius:14px;padding:13px 22px;font-size:17px;font-weight:700;background:linear-gradient(180deg,#fff2a8,var(--gold2));color:var(--navy);cursor:pointer;min-height:48px;box-shadow:0 0 22px rgba(255,220,110,.35)}
+.btn.alt{background:rgba(255,255,255,.06);color:var(--ink);border:1px solid var(--line);font-size:15px;font-weight:600;box-shadow:none}
+.btn.wide{width:100%;margin-top:18px}
+.who{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.who>div{flex:1 1 220px}
+.note{font-size:14px;color:var(--mute);margin:6px 0 0}
+.month{margin:24px 0 10px;font-size:22px;color:var(--gold);text-align:center;text-shadow:0 0 12px rgba(255,220,120,.4)}
+.dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.dow{background:#a9e6f7;border-radius:999px;padding:6px 0;margin-bottom:8px}
+.dow span{text-align:center;font:600 13px Prompt,sans-serif;color:var(--navy)}
+.day{aspect-ratio:1/1;border-radius:14px;border:2px solid transparent;background:#fff4b8;color:var(--navy);font:700 clamp(15px,3.6vw,22px) Prompt,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:0;line-height:1.1;transition:transform .12s,box-shadow .12s}
+.day:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 0 16px rgba(255,233,138,.55)}
+.day small{font:500 clamp(9px,2.2vw,11px) Prompt,sans-serif;color:#5a5f86}
+.day.on{background:linear-gradient(160deg,#7fe0ff,#b79cff);color:#0b0f35;box-shadow:0 0 18px rgba(140,200,255,.7);border-color:#fff}
+.day.on small{color:#0b0f35}
+.day.on::after{content:"✓";font-size:12px}
+.day:disabled{cursor:default;opacity:.45}
+.day.closed{background:#1c2563;color:#7f86b8;opacity:1}
+.day.today{border-color:var(--pink)}
+#cal{max-width:580px;margin:0 auto}#dayPanel{position:sticky;bottom:12px;z-index:5;border-color:rgba(255,233,138,.5)}.grid>span{display:block}.day.out{visibility:hidden}
+#vcal{max-width:580px;margin:0 auto}
+.day.has{background:#fff4b8}
+.day .dots{display:flex;gap:3px;margin-top:3px}.day .dots i{width:6px;height:6px;border-radius:50%;background:#6a5cff}
+.pop{border:1px solid rgba(255,233,138,.5);border-radius:22px;padding:22px 22px 20px;background:#111a55;color:var(--ink);width:min(340px,90vw);box-shadow:0 0 40px rgba(140,180,255,.35)}
+.pop h3{margin:0 30px 2px 0;color:var(--gold);font-size:21px}
+.pop .note{margin:0 0 12px}
+.pop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--ink);font-size:22px;cursor:pointer}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--mute);margin-top:12px}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:5px;vertical-align:-3px;margin-right:6px}
+.sum{font-size:15px;margin-top:16px;padding:12px 14px;border-radius:14px;background:rgba(255,233,138,.08);border:1px solid rgba(255,233,138,.3)}
+.jobs{list-style:none;padding:0;margin:0}
+.jobs li{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center}
+.jobs b{font-size:16px}
+.tag{font-size:13px;padding:4px 12px;border-radius:999px;white-space:nowrap;font-weight:600}
+.tag.ok{background:rgba(123,224,172,.15);color:var(--ok)}
+.tag.due{background:rgba(143,220,242,.15);color:var(--sky)}
+.tag.late{background:rgba(255,138,128,.16);color:var(--red)}
+.linkrow{grid-column:1/-1;display:flex;gap:8px}
+.linkrow input{flex:1}
+.sched{list-style:none;padding:0;margin:0}
+.sched li{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:12px 10px;border-radius:14px}
+.sched li:nth-child(odd){background:rgba(255,255,255,.035)}
+.sched .d{font-family:Prompt,sans-serif;font-weight:700;font-size:18px;color:var(--gold)}
+.sched .d small{display:block;font:400 13px Sarabun,sans-serif;color:var(--mute)}
+.names{display:flex;flex-wrap:wrap;gap:6px}
+.names span{background:linear-gradient(160deg,#7fe0ff,#b79cff);color:#0b0f35;border-radius:999px;padding:3px 14px;font-size:15px;font-weight:600}
+.names em{color:var(--mute);font-style:normal;font-size:14px}
+.sched li.closed .d{color:#6c73a8}
+.sched li.istoday{outline:2px solid var(--pink);background:rgba(255,154,213,.08)}
+details{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
+details summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center;color:var(--sky)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:linear-gradient(180deg,#fff2a8,var(--gold2));color:var(--navy);padding:12px 22px;border-radius:999px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9;box-shadow:0 0 24px rgba(255,220,110,.5)}
+.toast.show{opacity:1}
+.banner{background:rgba(255,138,128,.12);border:1px solid var(--red);padding:12px 14px;border-radius:14px;margin-bottom:16px;font-size:15px}
+.mfilter{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+dialog::backdrop{background:rgba(3,5,25,.7);backdrop-filter:blur(3px)}
+footer{text-align:center;color:#6c73a8;font-size:13px;padding-bottom:30px}
+@media(max-width:600px){.bf{width:40px}.bf.r{width:50px}.card{padding:16px;border-radius:18px}.dow,.grid{gap:5px}.day{border-radius:10px}}
+@media(prefers-reduced-motion:reduce){.bf{animation:none}.toast,.day,.chip,.tab{transition:none}}
+/* map */
+.stage3d{position:relative;height:min(68vh,560px);min-height:360px;margin:8px -8px 0;border-radius:20px;overflow:hidden;background:radial-gradient(80% 70% at 50% 40%,#16205e,#070b2a)}
+.stage3d canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab;opacity:0;transition:opacity 1s}
+.stage3d.ready canvas{opacity:1}.stage3d.ready .load3d{display:none}
+.load3d{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-family:Prompt,sans-serif}
+.tip{position:absolute;transform:translate(-50%,-140%);background:rgba(8,14,50,.9);border:1px solid var(--gold);color:#fff;padding:5px 12px;border-radius:999px;font:600 14px Prompt,sans-serif;pointer-events:none;white-space:nowrap}
+.hint{position:absolute;left:12px;bottom:8px;margin:0;font-size:12px;color:#aeb3d9;pointer-events:none}
+.home3d{position:absolute;right:10px;bottom:10px;border:1px solid var(--line);background:rgba(8,14,50,.75);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:600 13px Prompt,sans-serif;cursor:pointer}
+@media(max-width:600px){.stage3d{margin:8px -14px 0;border-radius:0}.hint{right:120px}}
+.mapcard{overflow:hidden;padding-bottom:6px}
+.scene{position:relative;perspective:1500px;perspective-origin:50% 0%;margin:6px -8px 0;padding:10px 0 40px;touch-action:pan-y}
+.board{position:relative;transform-style:preserve-3d;transform:rotateX(34deg) rotateZ(-3deg) scale(.96);transform-origin:50% 60%;border-radius:22px;animation:rise 1.6s cubic-bezier(.2,.8,.2,1) both;transition:transform .5s ease-out;box-shadow:0 40px 60px -20px rgba(0,0,0,.8),0 0 60px rgba(110,150,255,.35)}
+.board img{display:block;width:100%;border-radius:22px;user-select:none;-webkit-user-drag:none}
+.board::after{content:"";position:absolute;inset:0;border-radius:22px;pointer-events:none;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.18) 45%,transparent 60%);background-size:250% 100%;animation:sheen 7s ease-in-out infinite}
+@keyframes rise{from{transform:rotateX(70deg) rotateZ(-14deg) scale(.7) translateY(80px);opacity:0}}
+@keyframes sheen{0%,100%{background-position:120% 0}50%{background-position:-20% 0}}
+#pins{position:absolute;inset:0;transform-style:preserve-3d}
+.pin{position:absolute;width:6.6%;aspect-ratio:1;translate:-50% -50%;border:0;padding:0;background:transparent;border-radius:50%;cursor:pointer;transform-style:preserve-3d}
+.pin .ring{position:absolute;inset:-12%;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 14px var(--c),inset 0 0 10px var(--c);animation:pulse 2.4s ease-out infinite;animation-delay:var(--d)}
+.pin .beam{position:absolute;left:50%;bottom:50%;width:6px;height:78px;margin-left:-3px;transform-origin:50% 100%;transform:rotateX(-90deg);background:linear-gradient(to top,var(--c),transparent);opacity:.75;filter:blur(1px);animation:beam 3s ease-in-out infinite;animation-delay:var(--d);pointer-events:none}
+.pin .orb{position:absolute;left:50%;bottom:50%;width:14px;height:14px;margin-left:-7px;transform-origin:50% 100%;transform:rotateX(-90deg) translateY(-78px);border-radius:50%;background:#fff;box-shadow:0 0 12px 4px var(--c);animation:bob 3s ease-in-out infinite;animation-delay:var(--d);pointer-events:none}
+.pin:hover .ring,.pin:focus-visible .ring{border-width:3px;box-shadow:0 0 24px 6px var(--c)}
+.pin.dim{opacity:.18;pointer-events:none}
+.pin .ct{position:absolute;left:62%;top:-18%;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--gold);color:var(--navy);font:700 12px/22px Prompt,sans-serif;box-shadow:0 0 10px rgba(255,220,110,.8)}
+@keyframes pulse{0%{transform:scale(.9);opacity:1}100%{transform:scale(1.7);opacity:0}}
+@keyframes beam{50%{opacity:.35;height:64px}}
+@keyframes bob{50%{transform:rotateX(-90deg) translateY(-66px)}}
+.motes{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(2px 2px at 20% 70%,#ffe98a,transparent),radial-gradient(2px 2px at 70% 40%,#8fdcf2,transparent),radial-gradient(1.5px 1.5px at 40% 20%,#ff9ad5,transparent),radial-gradient(2px 2px at 85% 80%,#ffe98a,transparent),radial-gradient(1.5px 1.5px at 10% 30%,#b79cff,transparent);animation:motes 9s linear infinite;opacity:.8}
+@keyframes motes{from{background-position:0 0,0 0,0 0,0 0,0 0}to{background-position:0 -300px,0 -200px,0 -250px,0 -350px,0 -220px}}
+.zgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.zc{position:relative;border:1px solid var(--line);border-radius:16px;overflow:hidden;padding:0;cursor:pointer;background:#0b1240;color:#fff;text-align:left;aspect-ratio:16/10;transition:transform .2s,box-shadow .2s}
+.zc:hover{transform:translateY(-3px);box-shadow:0 0 20px var(--c)}
+.zc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.zc span{position:absolute;inset:auto 0 0 0;padding:22px 10px 8px;background:linear-gradient(transparent,rgba(5,8,35,.92));font:600 14px/1.2 Prompt,sans-serif}
+.zc small{display:block;font:500 11px Prompt,sans-serif;color:var(--c)}
+.zc b{position:absolute;top:8px;left:8px;width:28px;height:28px;border-radius:50%;background:var(--c);color:#0b0f35;font:700 13px/28px Prompt,sans-serif;text-align:center;box-shadow:0 0 12px var(--c)}
+.zc i{position:absolute;top:8px;right:8px;font:600 11px Prompt,sans-serif;font-style:normal;background:var(--gold);color:var(--navy);border-radius:999px;padding:2px 8px}
+.zpop{border:1px solid rgba(255,233,138,.45);border-radius:24px;padding:0;background:#0d1550;color:var(--ink);width:min(560px,94vw);max-height:92vh;overflow:auto;box-shadow:0 0 60px rgba(120,160,255,.4)}
+.zpop[open]{animation:popin .35s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes popin{from{transform:scale(.85) translateY(20px);opacity:0}}
+.zpop .x,.pop .x{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(5,8,35,.6);color:#fff;font-size:22px;cursor:pointer;z-index:2}
+.zhead{position:relative;height:auto;padding:16px 60px 8px 18px;background-size:cover;background-position:center}
+.zhead div{position:relative}
+.zhead small{font:600 13px Prompt,sans-serif;color:var(--c);text-shadow:0 0 8px var(--c)}
+.zhead h3{margin:0;font:700 26px/1.1 Prompt,sans-serif;color:#fff}
+.zbody{padding:6px 18px 18px}
+.zgal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:16px}
+.zgal figure{flex:0 0 100%;margin:0;scroll-snap-align:center;position:relative}
+.ktabs{display:flex;gap:6px;margin:0 0 10px;padding:4px;background:rgba(5,8,35,.5);border-radius:999px}
+.ktabs button{flex:1;border:0;border-radius:999px;padding:9px 6px;background:transparent;color:var(--mute);font:inherit;font-weight:600;cursor:pointer}
+.ktabs button[aria-selected=true]{background:rgba(255,233,138,.92);color:#0f1640}
+.zgal img{width:100%;height:min(62vh,440px);object-fit:contain;border-radius:16px;display:block;background:#050830}
+.zgal .cover figcaption{background:rgba(255,233,138,.9);color:#0f1640;font-weight:600}
+.zgal figcaption{position:absolute;left:10px;bottom:10px;background:rgba(5,8,35,.7);padding:3px 10px;border-radius:999px;font-size:13px}
+.zgal .empty{flex:0 0 100%;padding:40px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px}
+.zbar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0}
+.gbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:22px;cursor:pointer}
+.upl{display:flex;align-items:center;justify-content:center;cursor:pointer}
+@media(max-width:600px){.scene{margin:0 -14px;perspective:900px}.pin .beam{height:44px}.pin .orb{width:9px;height:9px;margin-left:-4.5px;transform:rotateX(-90deg) translateY(-44px)}@keyframes bob{50%{transform:rotateX(-90deg) translateY(-36px)}}.pin .ct{font-size:10px;height:18px;line-height:18px;min-width:18px;padding:0 4px}}
+@media(prefers-reduced-motion:reduce){.board,.board::after,.pin .ring,.pin .beam,.pin .orb,.motes,.zpop[open]{animation:none}.board{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bf l"><svg viewBox="0 0 100 80" aria-hidden="true"><g fill="none" stroke="#dff4ff" stroke-width="1.4"><path d="M50 40C40 10 10 0 6 14s14 26 40 28C22 46 12 66 22 72s24-14 28-30z" fill="rgba(160,220,255,.35)"/><path d="M50 40C60 10 90 0 94 14S80 40 54 42c24 4 34 24 24 30S54 58 50 40z" fill="rgba(160,220,255,.35)"/><path d="M50 30v26"/></g></svg></div><div class="bf r"><svg viewBox="0 0 100 80" aria-hidden="true"><g fill="none" stroke="#dff4ff" stroke-width="1.4"><path d="M50 40C40 10 10 0 6 14s14 26 40 28C22 46 12 66 22 72s24-14 28-30z" fill="rgba(160,220,255,.35)"/><path d="M50 40C60 10 90 0 94 14S80 40 54 42c24 4 34 24 24 30S54 58 50 40z" fill="rgba(160,220,255,.35)"/><path d="M50 30v26"/></g></svg></div>
+  <p class="eyebrow">NASATTA LIGHT FESTIVAL · ทีมช่างภาพ</p>
+  <h1>The Elemental</h1>
+  <p class="year">2027</p>
+  <div class="info"><span>20 พ.ย. 69 – 28 ก.พ. 70</span><span>เปิดไฟ 18.00–22.00 น.</span></div>
+  <nav>
+    <a class="tab" href="#schedule" data-v="schedule">ตารางวันที่</a>
+    <a class="tab" href="#map" data-v="map">แผนที่</a>
+  </nav>
+</header>
+
+<main class="wrap">
+  <div id="offline" class="banner" hidden>โหลดข้อมูลไม่ได้ ลองเช็กอินเทอร์เน็ตแล้วเปิดหน้านี้ใหม่</div>
+
+
+  <section id="v-admin" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:24px;text-align:center">จัดตารางช่างภาพ</h2>
+      <p class="note" style="margin:0;text-align:center">แตะวันที่ แล้วแตะชื่อช่างภาพที่จะให้เข้างานวันนั้น บันทึกทันที (ต้องใส่รหัสแอดมิน)</p>
+      <div class="legend"><span><i style="background:linear-gradient(160deg,#7fe0ff,#b79cff)"></i>กำลังเลือก</span><span><i style="background:#fff4b8"></i>เปิดไฟ</span><span><i style="background:#1c2563;border:1px solid #3a4590"></i>ปิดทำการ</span></div>
+      <div id="cal"></div>
+    </div>
+    <div class="card" id="dayPanel" hidden>
+      <h2 id="dayTitle" style="margin:0 0 4px;font-size:22px"></h2>
+      <p class="note" id="dayCount" style="margin:0 0 12px"></p>
+      <div class="chips" id="dayNames"></div>
+      <button class="btn alt" id="addName2" type="button" style="margin-top:14px">+ เพิ่มชื่อช่างภาพ</button>
+    </div>
+    <div class="card">
+      <h2 style="margin:0 0 6px;font-size:20px">ส่งออกไปชีต</h2>
+      <p class="note" style="margin:0 0 10px">คัดลอกตารางเข้างานทั้งหมด แล้วไปวางใน Google Sheet ได้เลย</p>
+      <div class="chips">
+        <button class="btn alt" id="copyJobs" type="button" hidden>คัดลอกงานทั้งหมด</button>
+        <button class="btn alt" id="copySched" type="button">คัดลอกตารางเข้างาน</button>
+      </div>
+      <textarea id="copyBox" hidden readonly style="margin-top:10px;min-height:140px;font-size:13px"></textarea>
+      <ul class="jobs" id="allJobs" hidden style="margin-top:12px"></ul>
+    </div>
+  </section>
+
+  <section id="v-map" hidden>
+    <div class="card mapcard">
+      <h2 style="margin:0 0 4px;font-size:24px;text-align:center">แผนที่ 19 โซน</h2>
+      <p class="note" style="margin:0;text-align:center">แตะเสาแสงของแต่ละโซน แล้วรูปลูกค้าตัวอย่างจะเด้งขึ้นมา</p>
+      <div class="mfilter" id="elFilter" style="margin-top:12px"></div>
+      <div class="stage3d" id="stage3d">
+        <canvas id="c3d" aria-label="แผนที่สามมิติของงาน 19 โซน ลากเพื่อหมุน แตะโซนเพื่อดูรูป"></canvas>
+        <div class="tip" id="tip3d" hidden></div>
+        <div class="load3d" id="load3d">กำลังสร้างแผนที่…</div>
+        <p class="hint">แตะโซนเพื่อดูรูป · ลากเพื่อหมุน · จีบนิ้วเพื่อซูม</p>
+        <button type="button" class="home3d" id="home3d">มุมมองทั้งหมด</button>
+      </div>
+      <div class="scene" id="scene" hidden>
+        <div class="board" id="board">
+          <img src="map.jpg" alt="แผนที่งาน NASATTA Light Festival 19 โซน" draggable="false">
+          <div id="pins"></div>
+        </div>
+        <div class="motes" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="zgrid" id="zgrid"></div>
+  </section>
+
+  <section id="v-submit" hidden>
+    <form class="card" id="jobForm" novalidate>
+      <h2 style="margin:0;font-size:22px">ส่งงานลูกค้า 1 คิว</h2>
+      <div class="row">
+        <div><label for="shoot">วันที่ถ่าย</label><input type="date" id="shoot" required></div>
+        <div><label for="customer">ชื่อลูกค้า</label><input id="customer" required autocomplete="off"></div>
+      </div>
+      <label>แพ็กเกจ</label>
+      <div class="chips" data-f="pkg">
+        <button type="button" class="chip" data-x="A">A · 2,000</button>
+        <button type="button" class="chip" data-x="B">B · 2,800</button>
+      </div>
+      <label>เวลาเข้า</label>
+      <div class="chips" data-f="tin">
+        <button type="button" class="chip" data-x="18.00">18.00</button>
+        <button type="button" class="chip" data-x="19.15">19.15</button>
+        <button type="button" class="chip" data-x="20.30">20.30</button>
+        <button type="button" class="chip" data-x="other">เวลาอื่น</button>
+      </div>
+      <input id="tinOther" placeholder="เช่น 19.30" hidden style="margin-top:8px;max-width:180px">
+      <div class="row">
+        <div><label>ชั่วโมง</label><div class="chips" data-f="hours"><button type="button" class="chip" data-x="1">1</button><button type="button" class="chip" data-x="2">2</button><button type="button" class="chip" data-x="3">3</button></div></div>
+        <div><label for="people">จำนวนคน</label><input id="people" type="number" inputmode="numeric" min="1" value="2"></div>
+      </div>
+      <label for="link">ลิงก์รูป <span style="font-weight:400;color:var(--mute)">(ยังไม่มีเว้นไว้ก่อนได้ มาใส่ทีหลังในรายการด้านล่าง)</span></label>
+      <input id="link" type="url" inputmode="url" placeholder="https://drive.google.com/…">
+      <p class="note" id="dueHint"></p>
+      <details>
+        <summary>ข้อมูลเพิ่มเติม (ไม่บังคับ)</summary>
+        <div class="row">
+          <div><label for="slip">เลขสลิป</label><input id="slip" placeholder="PS00…"></div>
+          <div><label for="contact">เบอร์โทร / Email</label><input id="contact"></div>
+          <div><label for="handle">ชื่อช่องทางติดต่อ</label><input id="handle"></div>
+        </div>
+        <label>ช่องทางการจอง</label>
+        <div class="chips" data-f="channel">
+          <button type="button" class="chip" data-x="walk-in">walk-in</button><button type="button" class="chip" data-x="FB">FB</button><button type="button" class="chip" data-x="LINE">LINE</button><button type="button" class="chip" data-x="IG">IG</button>
+        </div>
+        <label for="note">หมายเหตุ</label><textarea id="note" placeholder="เช่น เพิ่มคน +700"></textarea>
+      </details>
+      <button class="btn wide" type="submit">บันทึกงาน</button>
+    </form>
+
+    <div class="card">
+      <h2 style="margin:0 0 6px;font-size:20px">งานของฉัน</h2>
+      <ul class="jobs" id="myJobs"></ul>
+    </div>
+  </section>
+
+  <section id="v-schedule" hidden>
+    <div class="card">
+      <h2 style="margin:0 0 4px;font-size:24px;text-align:center">ใครเข้างานวันไหน</h2>
+      <p class="note" style="margin:0;text-align:center">แตะวันที่เพื่อดูรายชื่อช่างภาพ</p>
+      <div class="mfilter" id="mfilter" style="margin-top:12px"></div>
+      <div class="legend" style="margin:0 0 4px"><span><i style="background:#fff4b8"></i>เปิดไฟ</span><span><i style="background:#1c2563;border:1px solid #3a4590"></i>ปิดทำการ</span><span><i style="background:transparent;border:2px solid var(--pink)"></i>วันนี้</span></div>
+      <div id="vcal"></div>
+    </div>
+    <p style="text-align:center;margin:8px 0 0"><a href="#admin" style="color:var(--mute);font-size:14px">จัดตาราง (แอดมิน)</a></p>
+  </section>
+</main>
+<footer>ระบบภายในทีมช่างภาพ · The Elemental 2027</footer>
+
+<dialog id="nameDlg" style="border:1px solid var(--line);border-radius:20px;padding:22px;background:#111a55;color:var(--ink);max-width:340px;width:90%">
+  <form method="dialog" id="nameForm">
+    <label for="newName" style="margin-top:0">ชื่อเล่นช่างภาพ</label>
+    <input id="newName" autocomplete="off">
+    <div class="chips" style="margin-top:14px;justify-content:flex-end">
+      <button class="btn alt" value="cancel" type="submit">ยกเลิก</button>
+      <button class="btn" value="ok" type="submit">เพิ่ม</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="dayDlg" class="pop">
+  <button type="button" class="x" id="dayClose" aria-label="ปิด">×</button>
+  <h3 id="popTitle"></h3>
+  <p class="note" id="popCount"></p>
+  <div class="names" id="popNames"></div>
+</dialog>
+<dialog id="zoneDlg" class="zpop">
+  <button type="button" class="x" id="zoneClose" aria-label="ปิด">×</button>
+  <div class="zhead" id="zHead"></div>
+  <div class="zbody">
+    <div class="ktabs" id="zKind" role="tablist"><button type="button" role="tab" data-k="solo">รูปเดี่ยว</button><button type="button" role="tab" data-k="group">รูปหมู่</button></div>
+    <div class="zgal" id="zGal"></div>
+    <div class="zbar">
+      <button type="button" class="gbtn" id="gPrev" aria-label="รูปก่อนหน้า">‹</button>
+      <span class="note" id="zCount" style="margin:0"></span>
+      <button type="button" class="gbtn" id="gNext" aria-label="รูปถัดไป">›</button>
+    </div>
+  <div class="who" style="margin:12px 0 0" id="whoCard">
+    <div>
+      <label for="me" style="margin-top:0">อัปรูปในชื่อ</label>
+      <select id="me"></select>
+    </div>
+    <button class="btn alt" id="addName" type="button">+ เพิ่มชื่อช่างภาพ</button>
+  </div>
+    <label class="btn wide upl" id="uplLbl" hidden>+ เพิ่มรูป<span id="uplKind">เดี่ยว</span>โซนนี้<input type="file" id="zFile" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+    <p class="note" id="uplNote" style="text-align:center"></p>
+  </div>
+</dialog>
+<dialog id="pinDlg" class="pop">
+  <form method="dialog" id="pinForm">
+    <h3>รหัสแอดมิน</h3>
+    <p class="note">ใส่รหัสเพื่อจัดตารางช่างภาพ</p>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="รหัสแอดมิน">
+    <p class="note" id="pinErr" style="color:var(--red)"></p>
+    <div class="chips" style="justify-content:flex-end;margin-top:8px"><button class="btn alt" value="cancel" type="submit">ยกเลิก</button><button class="btn" value="ok" type="submit">เข้าสู่ระบบ</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const START='2026-11-20', END='2027-02-28';
+const CLOSED=new Set(['2026-11-23','2026-11-30','2026-12-14','2026-12-21','2027-01-04','2027-01-11','2027-01-18','2027-01-25','2027-02-01','2027-02-15']);
+const BASE_NAMES=['กุ้ง','แอม','แบงค์','บี','โดม','ต้น','ทัพ','เต้ย','ปั๊ม','พีช','โรช','โอม'];
+const DUE_DAYS={A:7,B:3};
+const PKG={A:'A/2,000',B:'B/2,800'};
+const TH_M=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const TH_MF=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const TH_D=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const today=iso(new Date());
+const thShort=s=>{const d=parse(s);return d.getDate()+' '+TH_M[d.getMonth()]};
+const sheetDate=s=>{if(!s)return'';const d=parse(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+String(d.getFullYear()+543).slice(-2)};
+const days=[];for(let d=parse(START);iso(d)<=END;d.setDate(d.getDate()+1))days.push(iso(d));
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),1800)};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let db=null, shifts=[], jobs=[], extraNames=[], me=ls.get('me')||'', monthFilter='';
+const form={pkg:'',tin:'',hours:'1',channel:''};
+
+/* ---------- names ---------- */
+function names(){return [...new Set([...BASE_NAMES,...extraNames])].sort((a,b)=>a.localeCompare(b,'th'))}
+function renderNames(){
+  const sel=$('#me');
+  sel.innerHTML='<option value="">— เลือกชื่อ —</option>'+names().map(n=>`<option${n===me?' selected':''}>${esc(n)}</option>`).join('');
+}
+$('#me').addEventListener('change',e=>{me=e.target.value;ls.set('me',me);renderAll()});
+$('#addName').addEventListener('click',()=>{$('#newName').value='';$('#nameDlg').showModal()});
+$('#nameForm').addEventListener('submit',async e=>{
+  const n=$('#newName').value.trim();
+  if(e.submitter?.value!=='ok'||!n)return;
+  if(location.hash==='#admin'&&pin){try{await api.rpc('admin_add_person',{pin,who:n});await load()}catch(err){toast('บันทึกชื่อไม่สำเร็จ');return}}
+  else extraNames.push(n);
+  if(!location.hash.startsWith('#admin')){me=n;ls.set('me',me)}renderAll();toast('เพิ่ม '+n+' แล้ว');
+});
+
+/* ---------- admin calendar ---------- */
+function months(){const m=[];for(const d of days){const k=d.slice(0,7);if(!m.includes(k))m.push(k)}return m}
+function countOn(d){return shifts.filter(s=>s.date===d).length}
+let sel='';
+function renderCal(){
+  let h='';
+  for(const m of months()){
+    const [y,mo]=m.split('-').map(Number);
+    h+=`<h3 class="month">${TH_MF[mo-1]} ${y+543}</h3><div class="dow">${TH_D.map(x=>`<span>${x}</span>`).join('')}</div><div class="grid">`;
+    h+='<span></span>'.repeat(new Date(y,mo-1,1).getDay());
+    const last=new Date(y,mo,0).getDate();
+    for(let i=1;i<=last;i++){
+      const d=m+'-'+pad(i);
+      if(d<START||d>END){h+=`<span class="day out" aria-hidden="true">${i}</span>`;continue}
+      const closed=CLOSED.has(d), c=countOn(d);
+      const cls=['day',closed?'closed':'',d===sel?'on':'',d===today?'today':''].join(' ');
+      h+=`<button class="${cls}" data-d="${d}" ${closed?'disabled':''} aria-pressed="${d===sel}" aria-label="${thShort(d)}${closed?' ปิดทำการ':''}">${i}${closed?'':`<small>${c?c+' คน':''}</small>`}</button>`;
+    }
+    h+='</div>';
+  }
+  $('#cal').innerHTML=h;
+  renderDay();
+}
+function renderDay(){
+  const p=$('#dayPanel');p.hidden=!sel;if(!sel)return;
+  const dt=parse(sel),who=new Set(shifts.filter(s=>s.date===sel).map(s=>s.name));
+  $('#dayTitle').textContent=`${['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'][dt.getDay()]} ${dt.getDate()} ${TH_MF[dt.getMonth()]} ${dt.getFullYear()+543}`;
+  $('#dayCount').textContent=who.size?`เข้างาน ${who.size} คน`:'ยังไม่มีใครเข้างาน';
+  $('#dayNames').innerHTML=names().map(n=>`<button type="button" class="chip" data-n="${esc(n)}" aria-pressed="${who.has(n)}">${who.has(n)?'✓ ':''}${esc(n)}</button>`).join('');
+}
+$('#cal').addEventListener('click',e=>{
+  const b=e.target.closest('.day[data-d]');if(!b||b.disabled)return;
+  sel=sel===b.dataset.d?'':b.dataset.d;renderCal();
+});
+$('#dayNames').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-n]');if(!b||!sel)return;
+  if(!pin){askPin();return}
+  const n=b.dataset.n,on=b.getAttribute('aria-pressed')==='true',d=sel;
+  try{await api.rpc('admin_set_shift',{pin,d,who:n,on_duty:!on});
+    shifts=on?shifts.filter(x=>!(x.date===d&&x.name===n)):[...shifts,{date:d,name:n}];renderCal();renderSched();
+    toast((on?'เอา '+n+' ออก':'ใส่ '+n+' แล้ว')+' · '+thShort(d))}
+  catch(err){toast('บันทึกไม่ได้ ลองใหม่');if(String(err.message).includes('bad pin')){pin='';ss.del();askPin()}}
+});
+$('#addName2').addEventListener('click',()=>{$('#newName').value='';$('#nameDlg').showModal()});
+
+/* ---------- submit form ---------- */
+document.querySelectorAll('.chips[data-f]').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('.chip');if(!b)return;
+  const f=g.dataset.f;form[f]=form[f]===b.dataset.x&&f==='channel'?'':b.dataset.x;
+  syncChips();
+}));
+function syncChips(){
+  document.querySelectorAll('.chips[data-f]').forEach(g=>g.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',form[g.dataset.f]===b.dataset.x)));
+  $('#tinOther').hidden=form.tin!=='other';
+  const s=$('#shoot').value;
+  $('#dueHint').textContent=form.pkg&&s?`กำหนดส่ง: ${thShort(addDays(s,DUE_DAYS[form.pkg]))} (แพ็กเกจ ${form.pkg} ส่งภายใน ${DUE_DAYS[form.pkg]} วัน)`:'';
+}
+$('#shoot').addEventListener('change',syncChips);
+const outTime=(t,h)=>{const m=t.match(/^(\d{1,2})[.:](\d{2})$/);if(!m)return'';const mins=+m[1]*60+ +m[2]+h*60;return pad(Math.floor(mins/60))+'.'+pad(mins%60)};
+$('#jobForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!me){toast('เลือกชื่อด้านบนก่อนนะ');return}
+  const tin=form.tin==='other'?$('#tinOther').value.trim().replace(':','.'):form.tin;
+  const v={name:me,shoot:$('#shoot').value,customer:$('#customer').value.trim(),pkg:form.pkg,tin,hours:+form.hours||1,people:+$('#people').value||'',
+    link:$('#link').value.trim(),slip:$('#slip').value.trim(),contact:$('#contact').value.trim(),handle:$('#handle').value.trim(),channel:form.channel,note:$('#note').value.trim()};
+  const miss=[!v.shoot&&'วันที่ถ่าย',!v.customer&&'ชื่อลูกค้า',!v.pkg&&'แพ็กเกจ',!v.tin&&'เวลาเข้า'].filter(Boolean);
+  if(miss.length){toast('ยังไม่ได้กรอก: '+miss.join(', '));return}
+  if(v.link&&!safeUrl(v.link)){toast('ลิงก์ต้องขึ้นต้นด้วย https://');return}
+  v.tout=outTime(v.tin,v.hours);v.due=addDays(v.shoot,DUE_DAYS[v.pkg]);v.sent=v.link?today:'';v.at=Date.now();v.id=v.at+'_'+Math.random().toString(36).slice(2,7);
+  if(!db){toast('ยังเชื่อมต่อฐานข้อมูลไม่ได้');return}
+  try{await db.doc('jobs/'+v.id).set(v);
+    ['customer','link','slip','contact','handle','note'].forEach(k=>$('#'+k).value='');form.channel='';syncChips();
+    toast(v.link?'ส่งงานแล้ว':'บันทึกคิวแล้ว อย่าลืมใส่ลิงก์');
+  }catch(err){toast('บันทึกไม่สำเร็จ ลองใหม่')}
+});
+function status(j){if(j.link)return['ok','ส่งแล้ว '+thShort(j.sent||j.shoot)];if(j.due<today)return['late','เลยกำหนด '+thShort(j.due)];return['due','ส่งภายใน '+thShort(j.due)]}
+function jobLi(j,showName,editable){
+  const [c,t]=status(j),u=safeUrl(j.link);
+  return `<li><div><b>${esc(j.customer)}</b> · ${esc(j.pkg)} · ${esc(thShort(j.shoot))} ${esc(j.tin)}${showName?` · <strong>${esc(j.name)}</strong>`:''}${u?`<br><a href="${esc(u)}" target="_blank" rel="noopener">เปิดลิงก์รูป</a>`:''}</div><span class="tag ${c}">${esc(t)}</span>
+  ${editable&&!j.link?`<div class="linkrow"><input type="url" placeholder="วางลิงก์รูปแล้วกดส่ง" data-id="${esc(j.id)}" aria-label="ลิงก์รูปของ ${esc(j.customer)}"><button class="btn" type="button" data-send="${esc(j.id)}" style="padding:10px 16px;font-size:15px">ส่ง</button></div>`:''}</li>`;
+}
+function renderJobs(){
+  const my=jobs.filter(j=>j.name===me).sort((a,b)=>(!!a.link-!!b.link)||a.due.localeCompare(b.due));
+  $('#myJobs').innerHTML=!me?'<li>เลือกชื่อด้านบนก่อนนะ</li>':my.length?my.map(j=>jobLi(j,false,true)).join(''):'<li>ยังไม่มีงาน</li>';
+  const all=[...jobs].sort((a,b)=>b.shoot.localeCompare(a.shoot)||a.tin.localeCompare(b.tin));
+  const pend=all.filter(j=>!j.link).length;
+  $('#allJobs').innerHTML=all.length?`<li><b>งานทั้งหมด ${all.length} คิว · ยังไม่ส่ง ${pend}</b><span></span></li>`+all.map(j=>jobLi(j,true,false)).join(''):'<li>ยังไม่มีงานส่งเข้ามา</li>';
+}
+$('#myJobs').addEventListener('click',async e=>{
+  const id=e.target.dataset?.send;if(!id)return;
+  const inp=document.querySelector(`input[data-id="${CSS.escape(id)}"]`),u=inp.value.trim();
+  if(!safeUrl(u)){toast('ลิงก์ต้องขึ้นต้นด้วย https://');return}
+  try{await db.doc('jobs/'+id).update({link:u,sent:today});toast('ส่งงานแล้ว')}catch(err){toast('บันทึกไม่สำเร็จ ลองใหม่')}
+});
+
+/* ---------- schedule view ---------- */
+const TH_DF=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
+function renderSched(){
+  $('#mfilter').innerHTML=months().map(m=>{const mo=+m.slice(5,7);return `<button class="chip" data-m="${m}" aria-pressed="${m===monthFilter}">${TH_MF[mo-1]}</button>`}).join('');
+  const [y,mo]=monthFilter.split('-').map(Number);
+  let h=`<h3 class="month">${TH_MF[mo-1]} ${y+543}</h3><div class="dow">${TH_D.map(x=>`<span>${x}</span>`).join('')}</div><div class="grid">`+'<span></span>'.repeat(new Date(y,mo-1,1).getDay());
+  const last=new Date(y,mo,0).getDate();
+  for(let i=1;i<=last;i++){
+    const d=monthFilter+'-'+pad(i);
+    if(d<START||d>END){h+=`<span class="day out" aria-hidden="true">${i}</span>`;continue}
+    const closed=CLOSED.has(d),c=countOn(d);
+    h+=`<button class="day ${closed?'closed':''} ${d===today?'today':''}" data-d="${d}" aria-label="${thShort(d)}${closed?' ปิดทำการ':c?' '+c+' คน':''}">${i}${closed?'':`<small>${c?c+' คน':'–'}</small>`}</button>`;
+  }
+  $('#vcal').innerHTML=h+'</div>';
+  if($('#dayDlg').open)showDay($('#dayDlg').dataset.d);
+}
+function showDay(d){
+  const dt=parse(d),closed=CLOSED.has(d),who=shifts.filter(s=>s.date===d).map(s=>s.name).sort((a,b)=>a.localeCompare(b,'th'));
+  const dlg=$('#dayDlg');dlg.dataset.d=d;
+  $('#popTitle').textContent=`${TH_DF[dt.getDay()]} ${dt.getDate()} ${TH_MF[dt.getMonth()]}`;
+  $('#popCount').textContent=closed?'ปิดทำการ':who.length?`ช่างภาพเข้างาน ${who.length} คน · 18.00–22.00 น.`:'ยังไม่มีช่างภาพในวันนี้';
+  $('#popNames').innerHTML=closed?'':who.map(n=>`<span>${esc(n)}</span>`).join('');
+  if(!dlg.open)dlg.showModal();
+}
+$('#vcal').addEventListener('click',e=>{const b=e.target.closest('.day[data-d]');if(b)showDay(b.dataset.d)});
+$('#dayClose').addEventListener('click',()=>$('#dayDlg').close());
+$('#dayDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#dayDlg').close()});
+$('#mfilter').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){monthFilter=b.dataset.m;renderSched()}});
+
+/* ---------- map ---------- */
+const EL={earth:['ดิน','#e0a15a'],ice:['น้ำแข็ง','#8fdcf2'],water:['น้ำ','#4f9dff'],light:['แสง','#ffd447'],wind:['ลม','#7fe6c8'],fire:['ไฟ','#ff6a3d'],lightning:['สายฟ้า','#9a7bff'],bio:['ชีวิต','#62d96b'],mind:['จิต','#ff6fc8']};
+const ZONES=[[1,'SIAM','earth',853,298],[2,'GARDEN OF LIFE','bio',962,246],[3,'CRYSTAL','ice',767,176],[4,'LIGHT OF FAITH','light',643,230],[5,'GARDEN OF TIME','bio',487,240],[6,'SERENITY','water',367,240],[7,'EARTH PULSE','earth',297,168],[8,'PRISM','earth',219,110],[9,'GLACIA','ice',365,320],[10,'IGNITION','lightning',570,305],[11,'TERRA GATE','earth',283,428],[12,'IGNIS','fire',222,545],[13,'AURA','wind',366,500],[14,'LUMINA','light',457,410],[15,'FLOW','water',490,322],[16,'SOAR','wind',585,382],[17,'BLOOM','mind',688,505],[18,'COMPASSION','mind',622,440],[19,'CONFLUENCE','water',730,348]];
+let zphotos=[],assets=true,elSel='',curZone=0,curKind='solo';
+const zPhotos=n=>zphotos.filter(p=>p.zone===n).sort((a,b)=>b.at-a.at);
+function renderMap(){
+  $('#elFilter').innerHTML=`<button class="chip" data-el="" aria-pressed="${!elSel}">ทุกธาตุ</button>`+Object.entries(EL).map(([k,[t,c]])=>`<button class="chip" data-el="${k}" aria-pressed="${elSel===k}" style="--c:${c}"><span style="color:${c}">●</span> ${t}</button>`).join('');
+  $('#pins').innerHTML=ZONES.map(([n,name,el,x,y],i)=>{const c=zPhotos(n).length;return `<button class="pin ${elSel&&elSel!==el?'dim':''}" data-z="${n}" style="left:${x/12.8}%;top:${y/5.8}%;--c:${EL[el][1]};--d:${(i*.37%2.4).toFixed(2)}s" aria-label="โซน ${n} ${name}"><span class="ring"></span><span class="beam"></span><span class="orb"></span>${c?`<span class="ct">${c}</span>`:''}</button>`}).join('');
+  $('#zgrid').innerHTML=ZONES.filter(z=>!elSel||z[2]===elSel).map(([n,name,el])=>{const c=zPhotos(n).length;return `<button class="zc" data-z="${n}" style="--c:${EL[el][1]}"><img src="z/${n}.jpg" alt="" loading="lazy"><b>${n}</b>${c?`<i>${c} รูป</i>`:''}<span><small>ธาตุ${EL[el][0]}</small>${esc(name)}</span></button>`}).join('');
+  if($('#zoneDlg').open)renderZone();
+  window.NS3?.update();
+}
+$('#elFilter').addEventListener('click',e=>{const b=e.target.closest('[data-el]');if(b){elSel=b.dataset.el;renderMap()}});
+const openZone=n=>{curZone=n;const a=zPhotos(n);curKind=a.some(p=>p.kind==='solo')||!a.length?'solo':'group';renderZone();const d=$('#zoneDlg');if(!d.open)d.showModal();$('#zGal').scrollLeft=0};
+$('#pins').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)openZone(+b.dataset.z)});
+$('#zgrid').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)openZone(+b.dataset.z)});
+function renderZone(){
+  const [n,name,el]=ZONES[curZone-1],all=zPhotos(n),ph=all.filter(p=>p.kind===curKind);
+  $('#zKind').querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,c=all.filter(p=>p.kind===k).length;b.textContent=(k==='solo'?'รูปเดี่ยว':'รูปหมู่')+` (${c})`;b.setAttribute('aria-selected',k===curKind)});
+  const h=$('#zHead');h.style.setProperty('--c',EL[el][1]);
+  h.innerHTML=`<div><small>โซน ${n} · ธาตุ${EL[el][0]}</small><h3>${esc(name)}</h3></div>`;
+  $('#zGal').innerHTML=ph.length?ph.map(p=>`<figure><img src="${esc(p.url)}" alt="รูปตัวอย่างโซน ${n}" loading="lazy"><figcaption>ถ่ายโดย ${esc(p.name||'')}</figcaption></figure>`).join(''):`<figure class="cover"><img src="z/${n}.jpg" alt="ภาพโซน ${n}"><figcaption>ภาพโซนจากโปสเตอร์ · ยังไม่มี${curKind==='solo'?'รูปเดี่ยว':'รูปหมู่'}</figcaption></figure>`;
+  $('#zCount').textContent=ph.length?`${ph.length} รูป · ปัดเพื่อดูรูปถัดไป`:'';
+  $('#gPrev').hidden=$('#gNext').hidden=ph.length<2;
+  $('#uplLbl').hidden=!assets;
+  $('#uplNote').textContent='';$('#whoCard').hidden=!assets;$('#uplKind').textContent=curKind==='solo'?'เดี่ยว':'หมู่';
+}
+$('#zKind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){curKind=b.dataset.k;renderZone();$('#zGal').scrollLeft=0}});
+const gStep=k=>{const g=$('#zGal');g.scrollBy({left:k*g.clientWidth,behavior:'smooth'})};
+$('#gPrev').addEventListener('click',()=>gStep(-1));$('#gNext').addEventListener('click',()=>gStep(1));
+$('#zoneClose').addEventListener('click',()=>$('#zoneDlg').close());
+$('#zoneDlg').addEventListener('click',e=>{if(e.target===e.currentTarget)$('#zoneDlg').close()});
+$('#zoneDlg').addEventListener('keydown',e=>{if(e.key==='ArrowRight')gStep(1);if(e.key==='ArrowLeft')gStep(-1)});
+async function shrink(file){
+  try{const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.85))}catch(e){return file}
+}
+$('#zFile').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';
+  if(!files.length)return;
+  if(!me){toast('เลือกชื่อของคุณก่อนอัปรูป');$('#me').focus();return}
+
+  const z=curZone;let ok=0;
+  for(const f of files){
+    $('#uplNote').textContent=`กำลังอัป ${ok+1}/${files.length}…`;
+    try{const b=await shrink(f),path=`z${z}/${Date.now()}_${Math.random().toString(36).slice(2,8)}.jpg`;await api.upload(path,b);await api.insert('zone_photos',{zone:z,path,name:me,kind:curKind});ok++}
+    catch(err){toast(err?.message||'อัปรูปไม่สำเร็จ')}
+  }
+  if(ok){toast(`เพิ่ม ${ok} รูปในโซน ${z} แล้ว`);await load()}renderZone();
+});
+window.NS={ZONES,EL,openZone,count:n=>zPhotos(n).length,isDim:el=>!!elSel&&elSel!==el};
+/* 3D tilt follows pointer */
+{
+  const sc=$('#scene'),bd=$('#board');let raf=0;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  sc.addEventListener('pointermove',e=>{if(reduce||e.pointerType==='touch')return;const r=sc.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{bd.style.transform=`rotateX(${34+y*-10}deg) rotateZ(${-3+x*6}deg) scale(.96)`})});
+  sc.addEventListener('pointerleave',()=>{bd.style.transform=''});
+  bd.addEventListener('animationend',e=>{if(e.animationName==='rise')bd.style.animation='none'});
+}
+
+/* ---------- copy for sheet ---------- */
+function showCopy(txt){
+  const box=$('#copyBox');box.hidden=false;box.value=txt;
+  navigator.clipboard?.writeText(txt).then(()=>toast('คัดลอกแล้ว ไปวางในชีตได้เลย'),()=>{box.select();toast('กด Ctrl+C / คัดลอกจากกล่องนี้')})??(box.select(),toast('คัดลอกจากกล่องนี้'));
+}
+$('#copyJobs').addEventListener('click',()=>{
+  const rows=[...jobs].sort((a,b)=>a.shoot.localeCompare(b.shoot)||a.tin.localeCompare(b.tin));
+  let n=0,prev='';
+  const clean=s=>String(s??'').replace(/[\t\n\r]+/g,' ');
+  showCopy(rows.map(j=>{n=j.shoot===prev?n+1:1;prev=j.shoot;const ch=x=>j.channel===x?'√':'';
+    return [n,j.slip,'',sheetDate(j.shoot),ch('walk-in'),ch('FB'),ch('LINE'),ch('IG'),'','',j.handle,j.customer,j.contact,j.people,j.hours,j.pkg==='A'?PKG.A:'',j.pkg==='B'?PKG.B:'',j.tin,j.tout,j.name,sheetDate(j.due),sheetDate(j.sent),j.link,j.note].map(clean).join('\t')}).join('\n'));
+});
+$('#copySched').addEventListener('click',()=>{
+  showCopy(days.map(d=>[sheetDate(d),CLOSED.has(d)?'ปิดทำการ':shifts.filter(s=>s.date===d).map(s=>s.name).join(', ')].join('\t')).join('\n'));
+});
+
+/* ---------- Supabase ---------- */
+const SB='https://aykyqjimcdjanvtlanxr.supabase.co',KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF5a3lxamltY2RqYW52dGxhbnhyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyOTU5ODUsImV4cCI6MjExMjg3MTk4NX0.SQsUYcIGUZ26ba9NcycJ6Nm1ZVQNsNcM3caGJjeiKR0';
+const H={apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'};
+const chk=async r=>{if(!r.ok){let m=r.status;try{m=(await r.json()).message||m}catch(e){}throw new Error(m)}return r.status===204||r.headers.get('content-length')==='0'?null:r.json().catch(()=>null)};
+const api={
+  get:q=>fetch(`${SB}/rest/v1/${q}`,{headers:H}).then(chk),
+  rpc:(f,b)=>fetch(`${SB}/rest/v1/rpc/${f}`,{method:'POST',headers:H,body:JSON.stringify(b)}).then(chk),
+  insert:(t,b)=>fetch(`${SB}/rest/v1/${t}`,{method:'POST',headers:{...H,Prefer:'return=minimal'},body:JSON.stringify(b)}).then(chk),
+  upload:(path,blob)=>fetch(`${SB}/storage/v1/object/zone-photos/${path}`,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':blob.type||'image/jpeg'},body:blob}).then(chk)
+};
+const pubUrl=p=>`${SB}/storage/v1/object/public/zone-photos/${p}`;
+async function load(){
+  try{
+    const [sh,pp,ph]=await Promise.all([api.get('shifts?select=date,name'),api.get('people?select=name'),api.get('zone_photos?select=id,zone,path,name,kind,created_at&order=created_at.desc')]);
+    shifts=sh;extraNames=pp.map(x=>x.name);zphotos=ph.map(x=>({id:x.id,zone:x.zone,url:pubUrl(x.path),name:x.name,kind:x.kind||'solo',at:Date.parse(x.created_at)}));
+    $('#offline').hidden=true;renderNames();renderCal();renderSched();renderMap();
+  }catch(e){$('#offline').hidden=false}
+}
+const ss={get(){try{return sessionStorage.getItem('pin')||''}catch(e){return''}},set(v){try{sessionStorage.setItem('pin',v)}catch(e){}},del(){try{sessionStorage.removeItem('pin')}catch(e){}}};
+let pin=ss.get();
+function askPin(){$('#pinIn').value='';$('#pinErr').textContent='';if(!$('#pinDlg').open)$('#pinDlg').showModal();$('#pinIn').focus()}
+$('#pinForm').addEventListener('submit',async e=>{
+  if(e.submitter?.value!=='ok'){location.hash='#schedule';return}
+  e.preventDefault();const v=$('#pinIn').value.trim();
+  try{if(await api.rpc('admin_check',{pin:v})){pin=v;ss.set(v);$('#pinDlg').close();toast('เข้าโหมดแอดมินแล้ว')}else $('#pinErr').textContent='รหัสไม่ถูกต้อง'}catch(err){$('#pinErr').textContent='ตรวจรหัสไม่ได้ ลองใหม่'}
+});
+
+/* ---------- routing ---------- */
+function route(){
+  const v=['admin','schedule','map'].includes(location.hash.slice(1))?location.hash.slice(1):'schedule';
+  for(const s of ['admin','submit','schedule','map'])$('#v-'+s).hidden=s!==v;
+  document.querySelectorAll('.tab').forEach(t=>t.dataset.v===v?t.setAttribute('aria-current','page'):t.removeAttribute('aria-current'));
+  if(v==='admin'&&!pin)askPin();
+}
+addEventListener('hashchange',route);
+
+function renderAll(){renderNames();renderCal();renderJobs();renderSched();renderMap()}
+
+/* ---------- init ---------- */
+$('#shoot').value=today>=START&&today<=END?today:START;
+monthFilter=(today>=START&&today<=END?today:START).slice(0,7);
+route();syncChips();renderAll();
+
+load();setInterval(()=>{if(!document.hidden)load()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+}
+</script>
+<script type="module" src="map3d.js"></script>
+<script>
+{const c=document.createElement('canvas');let ok=false;try{ok=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){}if(!ok){document.getElementById('stage3d').hidden=true;document.getElementById('scene').hidden=false}}
+setTimeout(()=>{const st=document.getElementById('stage3d');if(!st.classList.contains('ready')){st.hidden=true;document.getElementById('scene').hidden=false}},12000);
+</script>
+</body>
+</html>
