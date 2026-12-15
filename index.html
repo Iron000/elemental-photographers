@@ -528,7 +528,7 @@ function renderMap(){
   window.NS3?.update();
 }
 $('#elFilter').addEventListener('click',e=>{const b=e.target.closest('[data-el]');if(b){elSel=b.dataset.el;renderMap()}});
-const openZone=n=>{curZone=n;const a=zPhotos(n);curKind=a.some(p=>p.kind==='solo')||!a.length?'solo':'group';renderZone();const d=$('#zoneDlg');if(!d.open)d.showModal();$('#zGal').scrollLeft=0};
+const openZone=n=>{curZone=n;const a=zPhotos(n);curKind=a.some(p=>p.kind==='solo')||!a.length?'solo':'group';renderZone();const d=$('#zoneDlg'),fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe&&!fe.contains(d))fe.appendChild(d);if(!d.open)d.showModal();$('#zGal').scrollLeft=0};
 $('#pins').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)openZone(+b.dataset.z)});
 $('#zgrid').addEventListener('click',e=>{const b=e.target.closest('[data-z]');if(b)openZone(+b.dataset.z)});
 function renderZone(){
