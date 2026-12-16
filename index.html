@@ -171,6 +171,11 @@ body.lock3d{overflow:hidden}
 .zgal img{width:100%;height:min(62vh,440px);object-fit:contain;border-radius:16px;display:block;background:#050830}
 .zgal .cover figcaption{background:rgba(255,233,138,.9);color:#0f1640;font-weight:600}
 .zgal figcaption{position:absolute;left:10px;bottom:10px;background:rgba(5,8,35,.7);padding:3px 10px;border-radius:999px;font-size:13px}
+.zed{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.zed select,.zed button{font:600 13px Prompt,sans-serif;padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(5,8,35,.85);color:var(--ink);cursor:pointer}
+.zed select{flex:1;min-width:0}
+.zed .del{color:var(--red)}.zed .del.sure{background:var(--red);color:#1a0b10}
+.linkbtn{background:none;border:0;color:var(--mute);font:13px Prompt,sans-serif;text-decoration:underline;cursor:pointer}
 .zgal .empty{flex:0 0 100%;padding:40px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px}
 .zbar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0}
 .gbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:22px;cursor:pointer}
@@ -343,6 +348,7 @@ body.lock3d{overflow:hidden}
   </div>
     <label class="btn wide upl" id="uplLbl" hidden>+ เพิ่มรูป<span id="uplKind">เดี่ยว</span>โซนนี้<input type="file" id="zFile" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
     <p class="note" id="uplNote" style="text-align:center"></p>
+    <p style="text-align:center;margin:6px 0 0"><button type="button" class="linkbtn" id="zEditLogin">แอดมิน: แก้ไข / ย้ายรูป</button></p>
   </div>
 </dialog>
 <dialog id="pinDlg" class="pop">
@@ -544,12 +550,19 @@ function renderZone(){
   $('#zKind').querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k,c=all.filter(p=>p.kind===k).length;b.textContent=(k==='solo'?'รูปเดี่ยว':'รูปหมู่')+` (${c})`;b.setAttribute('aria-selected',k===curKind)});
   const h=$('#zHead');h.style.setProperty('--c',EL[el][1]);
   h.innerHTML=`<div><small>โซน ${n} · ธาตุ${EL[el][0]}</small><h3>${esc(name)}</h3></div>`;
-  $('#zGal').innerHTML=ph.length?ph.map(p=>`<figure><img src="${esc(p.url)}" alt="รูปตัวอย่างโซน ${n}" loading="lazy"><figcaption>ถ่ายโดย ${esc(p.name||'')}</figcaption></figure>`).join(''):`<figure class="cover"><img src="z/${n}.jpg" alt="ภาพโซน ${n}"><figcaption>ภาพโซนจากโปสเตอร์ · ยังไม่มี${curKind==='solo'?'รูปเดี่ยว':'รูปหมู่'}</figcaption></figure>`;
+  $('#zGal').innerHTML=ph.length?ph.map(p=>`<figure><img src="${esc(p.url)}" alt="รูปตัวอย่างโซน ${n}" loading="lazy">${p.name?`<figcaption>ถ่ายโดย ${esc(p.name)}</figcaption>`:''}${pin?`<div class="zed" data-id="${p.id}"><select data-a="zone" aria-label="ย้ายไปโซน">${ZONES.map(z=>`<option value="${z[0]}"${z[0]===n?' selected':''}>โซน ${z[0]} ${esc(z[1])}</option>`).join('')}</select><button type="button" data-a="kind">เปลี่ยนเป็น${p.kind==='solo'?'รูปหมู่':'รูปเดี่ยว'}</button><button type="button" data-a="del" class="del">ลบ</button></div>`:''}</figure>`).join(''):`<figure class="cover"><img src="z/${n}.jpg" alt="ภาพโซน ${n}"><figcaption>ภาพโซนจากโปสเตอร์ · ยังไม่มี${curKind==='solo'?'รูปเดี่ยว':'รูปหมู่'}</figcaption></figure>`;
   $('#zCount').textContent=ph.length?`${ph.length} รูป · ปัดเพื่อดูรูปถัดไป`:'';
   $('#gPrev').hidden=$('#gNext').hidden=ph.length<2;
   $('#uplLbl').hidden=!assets;
-  $('#uplNote').textContent='';$('#whoCard').hidden=!assets;$('#uplKind').textContent=curKind==='solo'?'เดี่ยว':'หมู่';
+  $('#zEditLogin').hidden=!!pin;$('#uplNote').textContent='';$('#whoCard').hidden=!assets;$('#uplKind').textContent=curKind==='solo'?'เดี่ยว':'หมู่';
 }
+async function editPhoto(id,z,k){try{await api.rpc('admin_update_photo',{pin,photo:id,z,k});const ph=zphotos.find(x=>x.id===id);if(ph){ph.zone=z;ph.kind=k}renderMap();toast(z!==curZone?`ย้ายไปโซน ${z} แล้ว`:`เปลี่ยนเป็น${k==='solo'?'รูปเดี่ยว':'รูปหมู่'}แล้ว`)}catch(err){toast('แก้ไขไม่สำเร็จ');if(String(err.message).includes('bad pin')){pin='';ss.del();renderZone()}}}
+$('#zGal').addEventListener('change',e=>{const s=e.target.closest('select[data-a="zone"]');if(!s)return;const id=s.closest('.zed').dataset.id,ph=zphotos.find(x=>x.id===id);if(ph)editPhoto(id,+s.value,ph.kind)});
+$('#zGal').addEventListener('click',async e=>{const b=e.target.closest('.zed button');if(!b)return;const id=b.closest('.zed').dataset.id,ph=zphotos.find(x=>x.id===id);if(!ph)return;
+  if(b.dataset.a==='kind')return editPhoto(id,ph.zone,ph.kind==='solo'?'group':'solo');
+  if(b.dataset.a==='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='กดอีกครั้งเพื่อลบ';setTimeout(()=>{b.classList.remove('sure');b.textContent='ลบ'},3000);return}
+    try{await api.rpc('admin_delete_photo',{pin,photo:id});zphotos=zphotos.filter(x=>x.id!==id);renderMap();toast('ลบรูปแล้ว')}catch(err){toast('ลบไม่สำเร็จ')}}});
+$('#zEditLogin').addEventListener('click',()=>{const d=$('#pinDlg'),fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe&&!fe.contains(d))fe.appendChild(d);askPin()});
 $('#zKind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){curKind=b.dataset.k;renderZone();$('#zGal').scrollLeft=0}});
 const gStep=k=>{const g=$('#zGal');g.scrollBy({left:k*g.clientWidth,behavior:'smooth'})};
 $('#gPrev').addEventListener('click',()=>gStep(-1));$('#gNext').addEventListener('click',()=>gStep(1));
@@ -620,9 +633,9 @@ const ss={get(){try{return sessionStorage.getItem('pin')||''}catch(e){return''}}
 let pin=ss.get();
 function askPin(){$('#pinIn').value='';$('#pinErr').textContent='';if(!$('#pinDlg').open)$('#pinDlg').showModal();$('#pinIn').focus()}
 $('#pinForm').addEventListener('submit',async e=>{
-  if(e.submitter?.value!=='ok'){location.hash='#schedule';return}
+  if(e.submitter?.value!=='ok'){if(location.hash==='#admin')location.hash='#schedule';return}
   e.preventDefault();const v=$('#pinIn').value.trim();
-  try{if(await api.rpc('admin_check',{pin:v})){pin=v;ss.set(v);$('#pinDlg').close();toast('เข้าโหมดแอดมินแล้ว')}else $('#pinErr').textContent='รหัสไม่ถูกต้อง'}catch(err){$('#pinErr').textContent='ตรวจรหัสไม่ได้ ลองใหม่'}
+  try{if(await api.rpc('admin_check',{pin:v})){pin=v;ss.set(v);$('#pinDlg').close();toast('เข้าโหมดแอดมินแล้ว');if($('#zoneDlg').open)renderZone()}else $('#pinErr').textContent='รหัสไม่ถูกต้อง'}catch(err){$('#pinErr').textContent='ตรวจรหัสไม่ได้ ลองใหม่'}
 });
 
 /* ---------- routing ---------- */
