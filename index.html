@@ -2,7 +2,7 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>ระบบช่างภาพ The Elemental 2027</title>
 <link rel="manifest" href="manifest.webmanifest?v=2">
 <meta name="theme-color" content="#0d1550">
@@ -176,6 +176,16 @@ body.lock3d{overflow:hidden}
 .zed select{flex:1;min-width:0}
 .zed .del{color:var(--red)}.zed .del.sure{background:var(--red);color:#1a0b10}
 .linkbtn{background:none;border:0;color:var(--mute);font:13px Prompt,sans-serif;text-decoration:underline;cursor:pointer}
+html,body{touch-action:pan-x pan-y}
+.zgal img{cursor:zoom-in}
+.lb{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#02040f;color:#fff;overflow:hidden}
+.lb::backdrop{background:#02040f}
+.lb .lbv{position:absolute;inset:0;touch-action:none;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.lb img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.lb .lbb{position:absolute;z-index:2;border:1px solid rgba(255,255,255,.25);background:rgba(5,8,35,.7);color:#fff;border-radius:999px;width:46px;height:46px;font-size:24px;cursor:pointer}
+.lb .lbx{top:max(12px,env(safe-area-inset-top));right:12px}
+.lb .lbp{left:10px;top:50%;translate:0 -50%}.lb .lbn{right:10px;top:50%;translate:0 -50%}
+.lb .lbc{position:absolute;z-index:2;left:50%;translate:-50% 0;bottom:max(14px,env(safe-area-inset-bottom));background:rgba(5,8,35,.7);padding:4px 14px;border-radius:999px;font:14px Prompt,sans-serif}
 .zgal .empty{flex:0 0 100%;padding:40px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px}
 .zbar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0}
 .gbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:22px;cursor:pointer}
@@ -327,6 +337,13 @@ body.lock3d{overflow:hidden}
   <h3 id="popTitle"></h3>
   <p class="note" id="popCount"></p>
   <div class="names" id="popNames"></div>
+</dialog>
+<dialog id="lb" class="lb" aria-label="ดูรูปขยาย">
+  <div class="lbv" id="lbv"><img id="lbImg" alt="รูปขยาย"></div>
+  <button type="button" class="lbb lbx" id="lbX" aria-label="ปิด">×</button>
+  <button type="button" class="lbb lbp" id="lbP" aria-label="รูปก่อนหน้า">‹</button>
+  <button type="button" class="lbb lbn" id="lbN" aria-label="รูปถัดไป">›</button>
+  <div class="lbc" id="lbC"></div>
 </dialog>
 <dialog id="zoneDlg" class="zpop">
   <button type="button" class="x" id="zoneClose" aria-label="ปิด">×</button>
@@ -563,6 +580,47 @@ $('#zGal').addEventListener('click',async e=>{const b=e.target.closest('.zed but
   if(b.dataset.a==='del'){if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent='กดอีกครั้งเพื่อลบ';setTimeout(()=>{b.classList.remove('sure');b.textContent='ลบ'},3000);return}
     try{await api.rpc('admin_delete_photo',{pin,photo:id});zphotos=zphotos.filter(x=>x.id!==id);renderMap();toast('ลบรูปแล้ว')}catch(err){toast('ลบไม่สำเร็จ')}}});
 $('#zEditLogin').addEventListener('click',()=>{const d=$('#pinDlg'),fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe&&!fe.contains(d))fe.appendChild(d);askPin()});
+
+/* ---------- photo viewer: pinch / wheel / double-tap zoom on the photo only ---------- */
+const LB={list:[],i:0,s:1,x:0,y:0};
+const lbImg=$('#lbImg'),lbv=$('#lbv');
+function lbApply(anim){lbImg.style.transition=anim?'transform .25s':'none';lbImg.style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.s})`}
+function lbBase(){const r=lbImg.getBoundingClientRect();return{w:r.width/LB.s,h:r.height/LB.s,l:r.left-LB.x,t:r.top-LB.y}}
+function lbClamp(){const b=lbBase(),vw=lbv.clientWidth,vh=lbv.clientHeight,W=b.w*LB.s,H=b.h*LB.s;
+  // keep the photo covering the screen as far as it can
+  const minX=Math.min(0,vw-W)-b.l,maxX=Math.max(0,vw-W)-b.l,minY=Math.min(0,vh-H)-b.t,maxY=Math.max(0,vh-H)-b.t;
+  if(W<=vw)LB.x=(vw-W)/2-b.l;else LB.x=Math.min(maxX,Math.max(minX,LB.x));
+  if(H<=vh)LB.y=(vh-H)/2-b.t;else LB.y=Math.min(maxY,Math.max(minY,LB.y))}
+function lbZoomAt(px,py,ns){ns=Math.min(6,Math.max(1,ns));const b=lbBase();
+  // point under finger stays put: screen = l + x + u*s
+  const u=(px-b.l-LB.x)/LB.s,v=(py-b.t-LB.y)/LB.s;LB.s=ns;LB.x=px-b.l-u*ns;LB.y=py-b.t-v*ns;if(ns===1){LB.x=0;LB.y=0}else lbClamp()}
+function lbShow(){const p=LB.list[LB.i];if(!p)return;LB.s=1;LB.x=LB.y=0;lbApply();lbImg.src=p.url;$('#lbC').textContent=`${LB.i+1} / ${LB.list.length}`+(p.name?` · ถ่ายโดย ${p.name}`:'');$('#lbP').hidden=$('#lbN').hidden=LB.list.length<2}
+function lbOpen(list,i){LB.list=list;LB.i=i;const d=$('#lb'),fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe&&!fe.contains(d))fe.appendChild(d);if(!d.open)d.showModal();lbShow()}
+const lbStep=k=>{LB.i=(LB.i+k+LB.list.length)%LB.list.length;lbShow()};
+$('#lbP').addEventListener('click',()=>lbStep(-1));$('#lbN').addEventListener('click',()=>lbStep(1));$('#lbX').addEventListener('click',()=>$('#lb').close());
+addEventListener('keydown',e=>{if(!$('#lb').open)return;if(e.key==='ArrowLeft')lbStep(-1);if(e.key==='ArrowRight')lbStep(1)});
+const P=new Map();let g0=null,lastTap=0,swipe=null;
+lbv.addEventListener('pointerdown',e=>{lbv.setPointerCapture(e.pointerId);P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(P.size===2){const [a,b]=[...P.values()];g0={d:Math.hypot(a.x-b.x,a.y-b.y),s:LB.s,mx:(a.x+b.x)/2,my:(a.y+b.y)/2,x:LB.x,y:LB.y};swipe=null}
+  else if(P.size===1){swipe={x:e.clientX,y:e.clientY,ox:LB.x,oy:LB.y,t:Date.now(),moved:false}}});
+lbv.addEventListener('pointermove',e=>{if(!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(P.size===2&&g0){const [a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    LB.x=g0.x;LB.y=g0.y;LB.s=g0.s;lbZoomAt(g0.mx,g0.my,g0.s*d/g0.d);LB.x+=mx-g0.mx;LB.y+=my-g0.my;if(LB.s>1)lbClamp();lbApply()}
+  else if(P.size===1&&swipe){const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;if(Math.hypot(dx,dy)>6)swipe.moved=true;
+    if(LB.s>1){LB.x=swipe.ox+dx;LB.y=swipe.oy+dy;lbClamp();lbApply()}else{LB.x=dx;lbApply()}}});
+const lbUp=e=>{if(!P.has(e.pointerId))return;P.delete(e.pointerId);
+  if(P.size<2)g0=null;
+  if(P.size===0&&swipe){const dx=e.clientX-swipe.x;
+    if(LB.s===1){if(swipe.moved&&Math.abs(dx)>60&&LB.list.length>1)lbStep(dx<0?1:-1);else{LB.x=0;lbApply(true)}}
+    if(!swipe.moved){const now=Date.now();if(now-lastTap<300){lbZoomAt(e.clientX,e.clientY,LB.s>1?1:2.5);lbApply(true);lastTap=0}else lastTap=now}
+    swipe=null}
+  else if(P.size===1){const [q]=[...P.values()];swipe={x:q.x,y:q.y,ox:LB.x,oy:LB.y,t:Date.now(),moved:true}}};
+lbv.addEventListener('pointerup',lbUp);lbv.addEventListener('pointercancel',lbUp);
+lbv.addEventListener('wheel',e=>{e.preventDefault();lbZoomAt(e.clientX,e.clientY,LB.s*Math.exp(-e.deltaY*0.0018));lbApply()},{passive:false});
+$('#zGal').addEventListener('click',e=>{if(e.target.closest('.zed'))return;const im=e.target.closest('figure:not(.cover) img');if(!im)return;
+  const list=zPhotos(curZone).filter(p=>p.kind===curKind),i=[...$('#zGal').querySelectorAll('figure:not(.cover) img')].indexOf(im);if(i>=0)lbOpen(list,i)});
+// stop iOS page pinch-zoom (it ignores user-scalable=no)
+['gesturestart','gesturechange'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
 $('#zKind').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){curKind=b.dataset.k;renderZone();$('#zGal').scrollLeft=0}});
 const gStep=k=>{const g=$('#zGal');g.scrollBy({left:k*g.clientWidth,behavior:'smooth'})};
 $('#gPrev').addEventListener('click',()=>gStep(-1));$('#gNext').addEventListener('click',()=>gStep(1));
@@ -658,7 +716,7 @@ load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
-<script type="module" src="map3d.js?v=1215c"></script>
+<script type="module" src="map3d.js?v=1216g"></script>
 <script>
 {const c=document.createElement('canvas');let ok=false;try{ok=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){}if(!ok){document.getElementById('stage3d').hidden=true;document.getElementById('scene').hidden=false}}
 {const st=document.getElementById('stage3d'),fb=document.getElementById('full3d');

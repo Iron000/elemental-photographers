@@ -60,7 +60,7 @@ const shape = new THREE.Shape();
   shape.quadraticCurveTo(Rr, T, Rr - r, T); shape.lineTo(L + r, T); shape.quadraticCurveTo(L, T, L, T - r); shape.lineTo(L, B + r); shape.quadraticCurveTo(L, B, L + r, B); }
 const slabGeo = new THREE.ExtrudeGeometry(shape, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.25, bevelSize: 0.25, bevelSegments: 3, curveSegments: 12 });
 slabGeo.rotateX(-Math.PI / 2); slabGeo.translate(0, -1.85, 0);
-const slab = new THREE.Mesh(slabGeo, [new THREE.MeshStandardMaterial({ color: 0x14183f }), new THREE.MeshStandardMaterial({ color: 0x2b2148, roughness: 1 })]);
+const slab = new THREE.Mesh(slabGeo, [new THREE.MeshStandardMaterial({ color: 0x14183f }), new THREE.MeshStandardMaterial({ color: 0x3a2f78, roughness: 0.6, emissive: 0x241a66, emissiveIntensity: 0.8 })]);
 scene.add(slab);
 const tex = new THREE.TextureLoader().load('map.jpg');
 tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities ? renderer.capabilities.getMaxAnisotropy() : 1;
@@ -229,6 +229,154 @@ scene.add(new THREE.Points(stGeo, new THREE.PointsMaterial({ color: 0xffffff, si
 const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(3, 24, 16), new THREE.MeshBasicMaterial({ color: 0xfff2c0, fog: false }));
 moonMesh.position.set(-60, 55, -110); scene.add(moonMesh);
 
+// ===================== GRAND EXTRAS =====================
+const TICK = [];
+const islandW = (x1 - x0), islandD = (z1 - z0);
+// sky dome with gradient
+{
+  const g = new THREE.SphereGeometry(200, 32, 16);
+  const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {},
+    vertexShader: `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `varying vec3 vP; void main(){ float h = vP.y; vec3 top = vec3(.012,.02,.09); vec3 mid = vec3(.06,.05,.22); vec3 hor = vec3(.32,.12,.35);
+      vec3 c = mix(hor, mid, smoothstep(-.05,.25,h)); c = mix(c, top, smoothstep(.25,.8,h)); c = mix(vec3(.01,.01,.05), c, smoothstep(-.4,-.02,h)); gl_FragColor = vec4(c,1.); }` });
+  scene.add(new THREE.Mesh(g, m));
+}
+// aurora ribbons
+{
+  const mk = (c1, c2, z, y, w, sp, ph) => {
+    const g = new THREE.PlaneGeometry(w, 26, 120, 1);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: { t: { value: 0 }, c1: { value: new THREE.Color(c1) }, c2: { value: new THREE.Color(c2) }, ph: { value: ph } },
+      vertexShader: `uniform float t; uniform float ph; varying vec2 vU; void main(){ vU = uv; vec3 p = position; p.z += sin(p.x*.06+t*.3+ph)*8.; p.y += sin(p.x*.04+t*.2+ph)*3.; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+      fragmentShader: `uniform float t; uniform vec3 c1; uniform vec3 c2; uniform float ph; varying vec2 vU;
+        void main(){ float stripes = .5+.5*sin(vU.x*90.+t*.8+ph)*sin(vU.x*23.-t*.4);
+          float a = smoothstep(0.,.25,vU.y)*smoothstep(1.,.35,vU.y)*(.35+.65*stripes)*smoothstep(0.,.15,vU.x)*smoothstep(1.,.85,vU.x);
+          gl_FragColor = vec4(mix(c1,c2,vU.y), a*.32); }` });
+    const mesh = new THREE.Mesh(g, m); mesh.position.set(0, y, z); scene.add(mesh);
+    TICK.push(t => m.uniforms.t.value = t * sp);
+  };
+  mk(0x22ffd0, 0x7a5cff, -95, 38, 260, 1, 0);
+  mk(0xff5fd0, 0x4f9dff, -110, 48, 300, 0.8, 2.1);
+  mk(0x6affff, 0xb060ff, -80, 30, 200, 1.2, 4.2);
+}
+// floating island underside
+{
+  const g = new THREE.ConeGeometry(1, 1, 48, 8, true);
+  const pos = g.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const y = pos.getY(i); const n = 1 + (rnd() - 0.5) * 0.22 * (0.5 - y);
+    pos.setX(i, pos.getX(i) * n); pos.setZ(i, pos.getZ(i) * n); if (y < 0.45) pos.setY(i, y + (rnd() - 0.5) * 0.05);
+  }
+  g.computeVertexNormals(); g.rotateX(Math.PI);
+  const rockM = new THREE.MeshStandardMaterial({ color: 0x5a4a8a, roughness: 0.9, flatShading: true, emissive: 0x2a1660, emissiveIntensity: 0.9, side: THREE.DoubleSide, fog: false });
+  const under = new THREE.Mesh(g, rockM);
+  under.scale.set(islandW * 0.56, 12, islandD * 0.62); under.position.y = -2.1 - 6; scene.add(under);
+  // glowing crystals on the underside
+  const cg = new THREE.OctahedronGeometry(0.5, 0);
+  const cols = [0x6ff2ff, 0xa07bff, 0xff7ad9, 0x8fdcf2];
+  for (let k = 0; k < 46; k++) {
+    const a = rnd() * Math.PI * 2, d = rnd(), y = -2.6 - d * 9;
+    const rr = (1 - d) * 0.98;
+    const c = new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ color: cols[k % 4] }));
+    c.position.set(Math.cos(a) * islandW * 0.53 * rr, y, Math.sin(a) * islandD * 0.6 * rr);
+    c.scale.set(0.5 + rnd() * 0.6, 1 + rnd() * 1.6, 0.5 + rnd() * 0.6); c.rotation.set(rnd() - 0.5, rnd() * 3, rnd() - 0.5);
+    scene.add(c);
+  }
+  // root tip glow
+  const tipL = new THREE.PointLight(0x7a5cff, 25, 22, 1.6); tipL.position.set(0, -14, 0); scene.add(tipL);
+}
+// waterfalls spilling off the island edge
+{
+  const falls = [[x0 + 2.5, z1 + 0.1, 0], [x1 - 6, z1 + 0.1, 0], [x0 - 0.1, z0 + 5, Math.PI / 2], [x1 + 0.1, z0 + 6, -Math.PI / 2]];
+  falls.forEach(([x, z, ry], i) => {
+    const g = new THREE.PlaneGeometry(2.2, 14, 1, 1);
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false,
+      uniforms: { t: { value: 0 } },
+      vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform float t; varying vec2 vU; float h(float n){return fract(sin(n)*43758.5453);} 
+        void main(){ float col = floor(vU.x*24.); float s = fract(vU.y*3. + t*(.9+h(col)*.6) + h(col)*7.);
+          float streak = smoothstep(.0,.5,s)*smoothstep(1.,.6,s);
+          float edge = smoothstep(0.,.25,vU.x)*smoothstep(1.,.75,vU.x);
+          float fade = smoothstep(0.,.55,vU.y);
+          gl_FragColor = vec4(vec3(.55,.85,1.)*(.6+.6*streak), (.25+.55*streak)*edge*fade); }` });
+    const p = new THREE.Mesh(g, m); p.position.set(x, -7, z); p.rotation.y = ry; scene.add(p);
+    TICK.push(t => m.uniforms.t.value = t);
+  });
+}
+// gold frame around the map, like the logo's gold border
+{
+  const pts = shape.getSpacedPoints(240).map(p => new THREE.Vector3(p.x, 0.12, -p.y));
+  const curve = new THREE.CatmullRomCurve3(pts, true);
+  const frame = new THREE.Mesh(new THREE.TubeGeometry(curve, 400, 0.13, 10, true), new THREE.MeshStandardMaterial({ color: 0xffd36b, emissive: 0xc98a1a, emissiveIntensity: 0.55, metalness: 0.85, roughness: 0.25 }));
+  scene.add(frame);
+  // a light that runs around the frame
+  const spark = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff3b0 }));
+  const spark2 = spark.clone(); scene.add(spark, spark2);
+  TICK.push(t => { spark.position.copy(curve.getPointAt((t * 0.03) % 1)); spark2.position.copy(curve.getPointAt((t * 0.03 + 0.5) % 1)); });
+}
+// glowing walking route linking the zones 1 → 19
+{
+  const pts = NS.ZONES.map(([, , , x, y]) => W(x, y).setY(0.1));
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { t: { value: 0 } },
+    vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `uniform float t; varying vec2 vU; void main(){ float d = fract(vU.x*40. - t*.6); float pulse = smoothstep(0.,.15,d)*smoothstep(.5,.2,d);
+      gl_FragColor = vec4(vec3(1.,.85,.45), .18 + .7*pulse); }` });
+  scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 600, 0.045, 6, false), m));
+  TICK.push(t => m.uniforms.t.value = t);
+}
+// element particles rising from each zone
+{
+  const per = 26, N = NS.ZONES.length * per;
+  const p = new Float32Array(N * 3), c = new Float32Array(N * 3), sp = [];
+  NS.ZONES.forEach(([n, , el, x, y], zi) => {
+    const v = W(x, y), col = new THREE.Color(NS.EL[el][1]);
+    for (let k = 0; k < per; k++) { const i = zi * per + k, a = rnd() * 6.28, r = 0.3 + rnd() * 0.6;
+      p.set([v.x + Math.cos(a) * r, rnd() * 4, v.z + Math.sin(a) * r], i * 3); c.set([col.r, col.g, col.b], i * 3);
+      sp.push({ x: v.x, z: v.z, a, r, s: 0.4 + rnd() * 0.8, dir: el === 'ice' || el === 'water' ? -1 : 1 }); }
+  });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.13, vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  scene.add(pts);
+  TICK.push((t, dt) => { for (let i = 0; i < N; i++) { const q = sp[i]; let y = p[i * 3 + 1] + dt * q.s * 0.9;
+      if (y > 4.2) y = 0.2; const a = q.a + t * 0.6 * q.s; p[i * 3] = q.x + Math.cos(a) * q.r * (1 + y * 0.15); p[i * 3 + 2] = q.z + Math.sin(a) * q.r * (1 + y * 0.15); p[i * 3 + 1] = y; }
+    g.attributes.position.needsUpdate = true; });
+}
+// sky lanterns rising (khom loi)
+{
+  const N = 140;
+  const g = new THREE.CylinderGeometry(0.16, 0.12, 0.32, 8);
+  const m = new THREE.MeshBasicMaterial({ color: 0xffa94a });
+  const inst = new THREE.InstancedMesh(g, m, N); const L = [];
+  for (let i = 0; i < N; i++) L.push({ x: (rnd() - 0.5) * 70, z: -14 - rnd() * 40, y: rnd() * 40, s: 0.25 + rnd() * 0.45, ph: rnd() * 6, k: 0.45 + rnd() * 0.5 });
+  const c = new THREE.Color();
+  L.forEach((l, i) => inst.setColorAt(i, c.setHSL(0.07 + rnd() * 0.04, 1, 0.55 + rnd() * 0.15)));
+  scene.add(inst);
+  TICK.push((t, dt) => { L.forEach((l, i) => { l.y += dt * l.s; if (l.y > 45) l.y = -4;
+      tmp.position.set(l.x + Math.sin(t * 0.3 + l.ph) * 0.8, l.y + 3, l.z + Math.cos(t * 0.25 + l.ph) * 0.6); tmp.rotation.set(0, 0, Math.sin(t + l.ph) * 0.08);
+      const f = l.k * (0.85 + 0.15 * Math.sin(t * 7 + l.ph)); tmp.scale.set(f, f, f); tmp.updateMatrix(); inst.setMatrixAt(i, tmp.matrix); });
+    inst.instanceMatrix.needsUpdate = true; });
+}
+// soft clouds drifting below the island
+{
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
+  const gr = x.createRadialGradient(64, 64, 4, 64, 64, 62); gr.addColorStop(0, 'rgba(190,170,255,.55)'); gr.addColorStop(1, 'rgba(120,90,220,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv);
+  const cl = [];
+  for (let k = 0; k < 34; k++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0.3, fog: false }));
+    s.position.set((rnd() - 0.5) * 90, -13 - rnd() * 8, (rnd() - 0.5) * 60); const sc = 10 + rnd() * 16; s.scale.set(sc, sc * 0.45, 1); scene.add(s); cl.push([s, 0.2 + rnd() * 0.4]); }
+  TICK.push((t, dt) => cl.forEach(([s, v]) => { s.position.x += dt * v; if (s.position.x > 50) s.position.x = -50; }));
+}
+scene.fog.density = 0.004;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.maxDistance = 70;
+let _last = 0;
+const grandTick = t => { const dt = Math.min(0.05, t - _last); _last = t; TICK.forEach(f => f(t, dt)); };
+// ===================== /GRAND EXTRAS =====================
+
 // ---------- post ----------
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
@@ -303,6 +451,7 @@ window.NS3 = {
   focus: n => goTo(n, false)
 };
 window.NS3.update();
+window.NS3.view = (x, y, z) => { fly = { t0: performance.now(), d: 1200, fp: camera.position.clone(), ft: controls.target.clone(), tp: new THREE.Vector3(x, y, z), tt: new THREE.Vector3(0, -2, 0) }; };
 
 // ---------- loop ----------
 const ease = t => 1 - Math.pow(1 - t, 3);
@@ -316,7 +465,7 @@ renderer.setAnimationLoop(() => {
   if (!started) {
     started = true;
     if (reduce) camera.position.copy(HOME.pos);
-    else { camera.position.set(-30, 34, 44); fly = { t0: performance.now(), d: 2200, fp: camera.position.clone(), ft: HOME.target.clone(), tp: HOME.pos.clone(), tt: HOME.target.clone() }; }
+    else { camera.position.set(-46, 4, 52); fly = { t0: performance.now(), d: 3600, fp: camera.position.clone(), ft: HOME.target.clone(), tp: HOME.pos.clone(), tt: HOME.target.clone() }; }
   }
   const t = clock.getElapsedTime();
   if (fly) {
@@ -337,6 +486,7 @@ renderer.setAnimationLoop(() => {
     for (let i = 0; i < ffN; i++) { ffPos[i * 3 + 1] += Math.sin(t * 1.3 + ffSeed[i]) * 0.004; ffPos[i * 3] += Math.cos(t * 0.7 + ffSeed[i]) * 0.003; }
     ffGeo.attributes.position.needsUpdate = true;
     ff.material.opacity = 0.3 + Math.sin(t * 3) * 0.1;
+    grandTick(t);
     
   }
   controls.update();
