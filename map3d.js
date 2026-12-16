@@ -38,6 +38,7 @@ controls.autoRotate = false;
 controls.autoRotateSpeed = 0.35;
 controls.enablePan = true;
 controls.screenSpacePanning = false;
+controls.touches = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }; // 1 finger moves the map, 2 fingers tilt/turn + pinch zoom
 
 // lights
 scene.add(new THREE.HemisphereLight(0xc8d4ff, 0x2a2040, 1.1));
@@ -490,6 +491,10 @@ renderer.setAnimationLoop(() => {
     
   }
   controls.update();
+  { // keep the map on screen when panning
+    const tg = controls.target, cx = Math.min(x1 - 1, Math.max(x0 + 1, tg.x)), cz = Math.min(z1 - 1, Math.max(z0 + 1, tg.z));
+    if (cx !== tg.x || cz !== tg.z) { camera.position.x += cx - tg.x; camera.position.z += cz - tg.z; tg.x = cx; tg.z = cz; }
+  }
   composer.render();
 });
 stage.classList.add('ready');

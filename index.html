@@ -241,7 +241,7 @@ html,body{touch-action:pan-x pan-y}
         <canvas id="c3d" aria-label="แผนที่สามมิติของงาน 19 โซน ลากเพื่อหมุน แตะโซนเพื่อดูรูป"></canvas>
         <div class="tip" id="tip3d" hidden></div>
         <div class="load3d" id="load3d">กำลังสร้างแผนที่…</div>
-        <p class="hint">แตะโซนเพื่อดูรูป · ลากเพื่อหมุน · จีบนิ้วเพื่อซูม</p>
+        <p class="hint">แตะโซนเพื่อดูรูป · นิ้วเดียวเลื่อนแผนที่ · สองนิ้วเอียง/หมุน · จีบนิ้วซูม</p>
         <button type="button" class="home3d" id="home3d">มุมมองทั้งหมด</button>
         <button type="button" class="full3d" id="full3d" aria-label="ขยายแผนที่เต็มจอ" title="ขยายเต็มจอ">⛶</button>
       </div>
@@ -693,7 +693,7 @@ load();setInterval(()=>{if(!document.hidden)load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }
 </script>
-<script type="module" src="map3d.js?v=1216g"></script>
+<script type="module" src="map3d.js?v=1216t"></script>
 <script>
 {const c=document.createElement('canvas');let ok=false;try{ok=!!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){}if(!ok){document.getElementById('stage3d').hidden=true;document.getElementById('scene').hidden=false}}
 {const st=document.getElementById('stage3d'),fb=document.getElementById('full3d');
