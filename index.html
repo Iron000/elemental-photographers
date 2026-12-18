@@ -182,6 +182,9 @@ html,body{touch-action:pan-x pan-y}
 .zgal figure.zoomed{touch-action:none}.zgal figure.zoomed img{cursor:grab}
 .zgal.zooming{overflow:hidden;touch-action:none}
 .zgal.zooming .zed,.zgal.zooming figcaption{opacity:0;pointer-events:none}
+.noti .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.noti select{flex:1 1 160px}
+.noti .on{color:var(--ok);font-weight:700}
+.btn.sm{min-height:40px;padding:8px 16px;font-size:15px}
 .zgal .empty{flex:0 0 100%;padding:40px 16px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:16px}
 .zbar{display:flex;align-items:center;justify-content:space-between;margin:10px 0 0}
 .gbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--ink);font-size:22px;cursor:pointer}
@@ -312,6 +315,11 @@ html,body{touch-action:pan-x pan-y}
       <div class="mfilter" id="mfilter" style="margin-top:12px"></div>
       <div class="legend" style="margin:0 0 4px"><span><i style="background:#fff4b8"></i>เปิดไฟ</span><span><i style="background:#1c2563;border:1px solid #3a4590"></i>ปิดทำการ</span><span><i style="background:transparent;border:2px solid var(--pink)"></i>วันนี้</span></div>
       <div id="vcal"></div>
+    </div>
+    <div class="card noti" id="notiCard">
+      <h3 style="margin:0 0 4px;font-size:19px">🔔 แจ้งเตือนวันที่มีคิว</h3>
+      <p class="note" style="margin:0 0 10px">เด้งเตือนในโทรศัพท์ตอน 12.00 น. ของวันที่มีชื่อคุณในตาราง</p>
+      <div id="notiBody"></div>
     </div>
     <p style="text-align:center;margin:8px 0 0"><a href="#admin" style="color:var(--mute);font-size:14px">จัดตาราง (แอดมิน)</a></p>
   </section>
@@ -673,6 +681,40 @@ $('#pinForm').addEventListener('submit',async e=>{
   try{if(await api.rpc('admin_check',{pin:v})){pin=v;ss.set(v);$('#pinDlg').close();toast('เข้าโหมดแอดมินแล้ว');if($('#zoneDlg').open)renderZone()}else $('#pinErr').textContent='รหัสไม่ถูกต้อง'}catch(err){$('#pinErr').textContent='ตรวจรหัสไม่ได้ ลองใหม่'}
 });
 
+
+/* ---------- push notifications: 12:00 on shift days ---------- */
+const VAPID='BAqwkU4Vi4zQoSW06MrsoDB7obb6xjxqCqqnjxQseAm6ufZ-5r10GUz__c2yDlN1t-XSAvTQGBdayuLythyGHL4';
+const pushOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+let swReg=null;
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).then(r=>{swReg=r;renderNoti()}).catch(()=>renderNoti());
+const u8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function renderNoti(){
+  const el=$('#notiBody');if(!el)return;
+  if(isIOS&&!standalone){el.innerHTML='<p class="note" style="margin:0">บน iPhone ต้องเพิ่มแอปลงหน้าจอโฮมก่อน: กดปุ่มแชร์ ⬆︎ แล้วเลือก "เพิ่มไปยังหน้าจอโฮม" จากนั้นเปิดแอปจากไอคอน แล้วกลับมาเปิดแจ้งเตือนที่นี่</p>';return}
+  if(!pushOK){el.innerHTML='<p class="note" style="margin:0">เบราว์เซอร์นี้ยังไม่รองรับแจ้งเตือน ลองเปิดด้วย Chrome หรือเพิ่มแอปลงหน้าจอโฮม</p>';return}
+  if(Notification.permission==='denied'){el.innerHTML='<p class="note" style="margin:0">แจ้งเตือนถูกปิดไว้ในการตั้งค่าของเครื่อง ให้เปิดสิทธิ์แจ้งเตือนของแอปนี้ในการตั้งค่า แล้วกลับมาใหม่</p>';return}
+  const sub=swReg?await swReg.pushManager.getSubscription():null,who=ls.get('notiName')||'';
+  if(sub&&who){el.innerHTML=`<p style="margin:0 0 10px">สถานะ: <span class="on">เปิดอยู่</span> ในชื่อ <b>${esc(who)}</b></p><div class="row"><button class="btn sm" id="notiTest" type="button">ส่งทดสอบ</button><button class="btn alt sm" id="notiOff" type="button">ปิดแจ้งเตือน</button></div>`;return}
+  el.innerHTML=`<div class="row"><select id="notiName" aria-label="ชื่อของคุณ"><option value="">— เลือกชื่อของคุณ —</option>${names().map(n=>`<option${n===(who||me)?' selected':''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" id="notiOn" type="button">เปิดแจ้งเตือน</button></div>`;
+}
+$('#notiCard').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  try{
+    if(b.id==='notiOn'){const who=$('#notiName').value;if(!who){toast('เลือกชื่อของคุณก่อน');return}
+      b.disabled=true;if(await Notification.requestPermission()!=='granted'){renderNoti();return}
+      swReg=swReg||await navigator.serviceWorker.ready;
+      const sub=await swReg.pushManager.getSubscription()||await swReg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(VAPID)});
+      const j=sub.toJSON();await api.rpc('push_subscribe',{who,ep:j.endpoint,key_p256dh:j.keys.p256dh,key_auth:j.keys.auth});
+      ls.set('notiName',who);toast('เปิดแจ้งเตือนแล้ว');renderNoti()}
+    if(b.id==='notiTest'){b.disabled=true;const sub=await swReg.pushManager.getSubscription();
+      const r=await fetch(`${SB}/functions/v1/notify-shifts`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ep:sub.endpoint})}).then(r=>r.json());
+      toast(r.sent?'ส่งแล้ว รอเด้งสักครู่':'ส่งไม่สำเร็จ ลองปิดแล้วเปิดแจ้งเตือนใหม่');b.disabled=false}
+    if(b.id==='notiOff'){const sub=await swReg.pushManager.getSubscription();if(sub){await api.rpc('push_unsubscribe',{ep:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}
+      toast('ปิดแจ้งเตือนแล้ว');renderNoti()}
+  }catch(err){toast('ทำไม่สำเร็จ ลองใหม่');b.disabled=false;console.error(err)}
+});
 /* ---------- routing ---------- */
 function route(){
   const v=['admin','schedule','map'].includes(location.hash.slice(1))?location.hash.slice(1):'schedule';
@@ -682,7 +724,7 @@ function route(){
 }
 addEventListener('hashchange',route);
 
-function renderAll(){renderNames();renderCal();renderJobs();renderSched();renderMap()}
+function renderAll(){renderNames();renderCal();renderJobs();renderSched();renderMap();renderNoti()}
 
 /* ---------- init ---------- */
 $('#shoot').value=today>=START&&today<=END?today:START;
